@@ -4,49 +4,84 @@ import urllib.request
 import urllib.error
 from datetime import datetime
 
-# Direcciones de los servicios que se van a supervisar
+# Servicios que serán supervisados
 SERVICIOS = {
     "Control Radial - Frontend": "http://192.168.1.76:3005/escuchar",
     "HogarPro - Frontend": "http://192.168.1.77:3008/"
 }
 
-# Comprueba si un servicio responde correctamente
+# Estado anterior de cada servicio
+estados = {}
+
+# Comprueba la disponibilidad de un servicio
 def verificar_servicio(nombre, url):
     try:
-        # Realizar una petición HTTP con tiempo máximo de espera
         with urllib.request.urlopen(url, timeout=5) as respuesta:
             codigo = respuesta.getcode()
 
             if 200 <= codigo < 400:
-                print(f"[ACTIVO] {nombre} - HTTP {codigo}", flush=True)
-            else:
-                print(f"[ALERTA] {nombre} - HTTP {codigo}", flush=True)
+                return True, codigo
+
+            return False, codigo
 
     except urllib.error.HTTPError as error:
-        print(f"[ALERTA] {nombre} - HTTP {error.code}", flush=True)
+        return False, error.code
 
     except (urllib.error.URLError, TimeoutError, OSError) as error:
-        print(f"[CAIDO] {nombre} - {error}", flush=True)
+        return False, str(error)
 
 
-# Ejecuta el monitoreo continuamente
+# Detecta cambios en el estado de los servicios
+def supervisar_servicio(nombre, url):
+    activo, resultado = verificar_servicio(nombre, url)
+
+    estado_actual = "ACTIVO" if activo else "CAIDO"
+    estado_anterior = estados.get(nombre)
+
+    if estado_anterior is None:
+        print(
+            f"[INICIAL] {nombre}: {estado_actual} - {resultado}",
+            flush=True
+        )
+
+    elif estado_anterior != estado_actual:
+        if activo:
+            print(
+                f"[RECUPERADO] {nombre}: vuelve a estar disponible "
+                f"- HTTP {resultado}",
+                flush=True
+            )
+        else:
+            print(
+                f"[FALLO DETECTADO] {nombre}: dejó de responder "
+                f"- {resultado}",
+                flush=True
+            )
+
+    else:
+        print(
+            f"[{estado_actual}] {nombre} - {resultado}",
+            flush=True
+        )
+
+    estados[nombre] = estado_actual
+
+
+# Ejecuta la supervisión continuamente
 def iniciar_monitor():
-    print("Monitor de servicios iniciado.", flush=True)
+    print("Daemon de supervisión iniciado.", flush=True)
 
     while True:
         print("\n================================", flush=True)
         print("Fecha:", datetime.now(), flush=True)
-        print("Verificando servicios...", flush=True)
+        print("Iniciando comprobación de servicios...", flush=True)
 
-        # Revisar todos los servicios registrados
         for nombre, url in SERVICIOS.items():
-            verificar_servicio(nombre, url)
+            supervisar_servicio(nombre, url)
 
-        # Esperar 15 segundos antes de la siguiente revisión
         time.sleep(15)
 
 
-# Punto de entrada del programa
 if __name__ == "__main__":
     iniciar_monitor()
 
