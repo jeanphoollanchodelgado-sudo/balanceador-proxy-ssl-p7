@@ -1,0 +1,18 @@
+[Unit]
+Description=Monitor de servicios Control Radial y HogarPro
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=admins
+WorkingDirectory=/home/admins/balanceador-proxy-ssl-p7
+ExecStart=/usr/bin/python3 /home/admins/balanceador-proxy-ssl-p7/src/monitor.py
+Restart=on-failure
+RestartSec=3
+CPUQuota=20%
+MemoryMax=64M
+TasksMax=20
+
+[Install]
+WantedBy=multi-user.target
