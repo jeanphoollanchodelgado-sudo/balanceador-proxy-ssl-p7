@@ -10,28 +10,48 @@ fi
 
 PROYECTO="/home/admins/balanceador-proxy-ssl-p7"
 
+echo "Verificando certificados SSL..."
+
+# Crear certificado autofirmado si no existe
+if [ ! -f /etc/ssl/certs/balanceador.crt ] || \
+   [ ! -f /etc/ssl/private/balanceador.key ]; then
+
+    mkdir -p /etc/ssl/private
+    chmod 700 /etc/ssl/private
+
+    openssl req -x509 -nodes -days 365 \
+      -newkey rsa:2048 \
+      -keyout /etc/ssl/private/balanceador.key \
+      -out /etc/ssl/certs/balanceador.crt \
+      -subj "/CN=192.168.1.34" \
+      -addext "subjectAltName=IP:192.168.1.34"
+
+    chmod 600 /etc/ssl/private/balanceador.key
+fi
+
 echo "Instalando configuracion de NGINX..."
 
-# Crear directorios necesarios
 mkdir -p /etc/systemd/system/nginx.service.d
 
-# Copiar configuracion del proxy inverso
 cp "$PROYECTO/nginx/balanceador.conf" \
    /etc/nginx/sites-available/balanceador
 
-# Habilitar el sitio
 ln -sfn /etc/nginx/sites-available/balanceador \
    /etc/nginx/sites-enabled/balanceador
 
-# Copiar limites y politicas de NGINX
 cp "$PROYECTO/systemd/nginx-override.conf" \
    /etc/systemd/system/nginx.service.d/override.conf
 
-# Instalar el monitor
 cp "$PROYECTO/systemd/balanceador-monitor.service" \
    /etc/systemd/system/balanceador-monitor.service
 
-echo "Recargando configuracion de systemd..."
+echo "Configurando firewall..."
+
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw allow 443/tcp
+
+echo "Recargando systemd..."
 systemctl daemon-reload
 
 echo "Validando NGINX..."
@@ -42,5 +62,8 @@ systemctl restart nginx
 systemctl enable --now balanceador-monitor
 
 echo "Instalacion completada."
+
 systemctl --no-pager status nginx
 systemctl --no-pager status balanceador-monitor
+ufw status
+
