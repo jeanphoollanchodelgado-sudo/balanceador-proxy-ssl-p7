@@ -1,4 +1,5 @@
 
+
 #!/bin/bash
 set -e
 
@@ -42,8 +43,19 @@ ln -sfn /etc/nginx/sites-available/balanceador \
 cp "$PROYECTO/systemd/nginx-override.conf" \
    /etc/systemd/system/nginx.service.d/override.conf
 
+echo "Instalando servicios systemd..."
+
 cp "$PROYECTO/systemd/balanceador-monitor.service" \
    /etc/systemd/system/balanceador-monitor.service
+
+cp "$PROYECTO/systemd/balanceador-instancia1.service" \
+   /etc/systemd/system/balanceador-instancia1.service
+
+cp "$PROYECTO/systemd/balanceador-instancia2.service" \
+   /etc/systemd/system/balanceador-instancia2.service
+
+cp "$PROYECTO/systemd/balanceador-instancia3.service" \
+   /etc/systemd/system/balanceador-instancia3.service
 
 echo "Configurando firewall..."
 
@@ -58,12 +70,25 @@ echo "Validando NGINX..."
 nginx -t
 
 echo "Reiniciando servicios..."
+
 systemctl restart nginx
+
 systemctl enable --now balanceador-monitor
+systemctl enable --now balanceador-instancia1
+systemctl enable --now balanceador-instancia2
+systemctl enable --now balanceador-instancia3
 
 echo "Instalacion completada."
 
+echo "Estado de NGINX:"
 systemctl --no-pager status nginx
+
+echo "Estado del monitor:"
 systemctl --no-pager status balanceador-monitor
+
+echo "Estado de las instancias:"
+systemctl --no-pager status balanceador-instancia1 balanceador-instancia2 balanceador-instancia3
+
+echo "Estado del firewall:"
 ufw status
 

@@ -128,3 +128,105 @@ sudo nginx -t
 ## 11. Repositorio
 
 https://github.com/jeanphoollanchodelgado-sudo/balanceador-proxy-ssl-p7
+
+
+## 12. Despliegue y administración de servicios
+
+### 12.1. Iniciar los servicios
+
+```bash
+sudo systemctl start nginx
+sudo systemctl start balanceador-monitor
+sudo systemctl start balanceador-instancia1
+sudo systemctl start balanceador-instancia2
+sudo systemctl start balanceador-instancia3
+```
+
+### 12.2. Reiniciar los servicios
+
+```bash
+sudo systemctl restart nginx
+sudo systemctl restart balanceador-monitor
+```
+
+### 12.3. Detener los servicios
+
+```bash
+sudo systemctl stop balanceador-monitor
+sudo systemctl stop balanceador-instancia1
+sudo systemctl stop balanceador-instancia2
+sudo systemctl stop balanceador-instancia3
+sudo systemctl stop nginx
+```
+
+### 12.4. Verificar el estado
+
+```bash
+sudo systemctl status nginx
+sudo systemctl status balanceador-monitor
+sudo systemctl status balanceador-instancia1
+sudo systemctl status balanceador-instancia2
+sudo systemctl status balanceador-instancia3
+```
+
+### 12.5. Verificar los puertos
+
+```bash
+sudo ss -lntp | grep -E ':80|:443|:9001|:9002|:9003'
+```
+
+### 12.6. Probar Control Radial
+
+```bash
+curl -k -I https://192.168.1.34/radial/
+curl -k https://192.168.1.34/api/ahora
+```
+
+### 12.7. Probar HogarPro
+
+```bash
+curl -k -I https://192.168.1.34/hogarpro/
+curl -k https://192.168.1.34/hogarpro/api/health
+```
+
+### 12.8. Comprobar balanceo Round Robin
+
+```bash
+for i in {1..9}; do
+  curl -s http://127.0.0.1/prueba/
+  echo
+done
+```
+
+### 12.9. Consultar registros
+
+```bash
+sudo journalctl -u balanceador-monitor -f
+```
+
+Para consultar los registros de las instancias:
+
+```bash
+sudo journalctl -u balanceador-instancia1
+sudo journalctl -u balanceador-instancia2
+sudo journalctl -u balanceador-instancia3
+```
+
+### 12.10. Validar HTTPS y NGINX
+
+```bash
+sudo nginx -t
+curl -k -I https://192.168.1.34
+```
+
+### 12.11. Comprobar WebSocket
+
+El endpoint configurado para WebSocket es:
+
+```text
+wss://192.168.1.34/api/vivo
+```
+
+La conexión debe verificarse mediante un cliente WebSocket compatible.
+listo
+
